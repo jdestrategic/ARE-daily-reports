@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Report">
+<meta name="theme-color" content="#2E3B45">
+<title>Daily Service Report</title>
+<style>
+  :root{
+    --paper:#EFE7D6;
+    --paper-dark:#E3D8BE;
+    --ink:#24211C;
+    --ink-soft:#4A453A;
+    --carbon:#2E3B45;
+    --carbon-light:#425366;
+    --safety:#C1440E;
+    --safety-dark:#9A360A;
+    --line:#C7BBA0;
+    --stamp:#2F6B4F;
+    --danger:#A5321F;
+    --mono: ui-monospace, "SF Mono", "Courier New", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper-dark);
+    font-family:var(--sans);
+    color:var(--ink);
+    min-height:100vh;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  }
+  .sheet{
+    max-width:480px;
+    margin:0 auto;
+    background:var(--paper);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 12px 30px rgba(0,0,0,0.18);
+    border:1px solid var(--line);
+  }
+  header.ticket{
+    background:var(--carbon);
+    color:#F1EEE4;
+    padding:18px 20px 22px;
+  }
+  header.ticket h1{
+    margin:0;
+    font-size:19px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    font-weight:700;
+  }
+  .ticket-id{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:0.06em;
+    color:#B9C2CC;
+    margin-top:6px;
+  }
+  .tear{
+    position:relative;
+    height:0;
+    border-top:2px dashed var(--line);
+  }
+  .tear::before, .tear::after{
+    content:"";
+    position:absolute;
+    top:-7px;
+    width:14px;height:14px;
+    background:var(--paper-dark);
+    border-radius:50%;
+  }
+  .tear::before{left:-7px;}
+  .tear::after{right:-7px;}
+  form{padding:6px 20px 20px;}
+  fieldset{
+    border:none;
+    padding:16px 0 8px;
+    margin:0;
+    border-bottom:1px solid var(--line);
+  }
+  fieldset:last-of-type{border-bottom:none;}
+  legend{
+    font-family:var(--mono);
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    padding:0 0 10px;
+  }
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  label{
+    display:block;
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:5px;
+    color:var(--ink);
+  }
+  input[type=text], input[type=date], input[type=time], textarea{
+    width:100%;
+    font-family:var(--sans);
+    font-size:16px;
+    padding:10px 11px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:#FBF8F0;
+    color:var(--ink);
+  }
+  input:focus, textarea:focus, button:focus-visible, .sig-toggle:focus-visible{
+    outline:3px solid var(--carbon-light);
+    outline-offset:1px;
+  }
+  textarea{resize:vertical;min-height:88px;font-family:var(--sans);}
+  .row2{display:flex;gap:10px;}
+  .row2 .field{flex:1;}
+  .sig-wrap{
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:#FBF8F0;
+    padding:10px 10px 6px;
+  }
+  canvas#sigPad{
+    width:100%;
+    height:140px;
+    display:block;
+    touch-action:none;
+    background:
+      linear-gradient(transparent 0 calc(100% - 34px), var(--line) calc(100% - 34px), var(--line) calc(100% - 33px), transparent calc(100% - 33px));
+    border-radius:4px;
+  }
+  #sigTextInput{display:none;margin-top:8px;}
+  .sig-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px;}
+  .sig-x{font-family:var(--mono);color:var(--ink-soft);font-size:13px;}
+  .sig-toggle, .link-btn{
+    background:none;border:none;color:var(--carbon-light);
+    font-size:12.5px;text-decoration:underline;padding:4px;cursor:pointer;text-align:right;
+  }
+  .actions{padding:16px 20px 4px;}
+  button#submitBtn{
+    width:100%;
+    background:var(--safety);
+    color:#fff;
+    font-weight:700;
+    font-size:16px;
+    letter-spacing:0.02em;
+    border:none;
+    border-radius:8px;
+    padding:15px;
+    cursor:pointer;
+  }
+  button#submitBtn:active{background:var(--safety-dark);}
+  button#submitBtn:disabled{opacity:0.6;}
+  .pending-bar{
+    display:none;
+    margin:12px 20px 0;
+    padding:10px 12px;
+    background:#FBEFD9;
+    border:1px solid #D9C089;
+    border-radius:6px;
+    font-size:13px;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .pending-bar.show{display:flex;}
+  .setup-banner{
+    display:none;
+    margin:14px 20px 0;
+    padding:10px 12px;
+    background:#FBE3DB;
+    border:1px solid var(--danger);
+    color:var(--danger);
+    border-radius:6px;
+    font-size:12.5px;
+  }
+  .setup-banner.show{display:block;}
+  #toast{
+    position:fixed;
+    left:16px;right:16px;bottom:20px;
+    max-width:448px;margin:0 auto;
+    background:var(--ink);
+    color:#fff;
+    padding:12px 16px;
+    border-radius:8px;
+    font-size:14px;
+    transform:translateY(120%);
+    transition:transform .25s ease;
+    z-index:10;
+  }
+  #toast.show{transform:translateY(0);}
+  .stamp-overlay{
+    position:fixed;inset:0;
+    background:rgba(36,33,28,0.55);
+    display:none;
+    align-items:center;justify-content:center;
+    z-index:20;
+  }
+  .stamp-overlay.show{display:flex;}
+  .stamp{
+    font-family:var(--mono);
+    font-weight:700;
+    font-size:30px;
+    letter-spacing:0.06em;
+    color:var(--stamp);
+    border:5px solid var(--stamp);
+    border-radius:10px;
+    padding:14px 26px;
+    transform:rotate(-8deg) scale(0.6);
+    opacity:0;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .stamp-overlay.show .stamp{
+      animation: stampDown .38s cubic-bezier(.2,1.5,.4,1) forwards;
+    }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .stamp-overlay.show .stamp{ opacity:1; transform:rotate(-8deg) scale(1); }
+  }
+  @keyframes stampDown{
+    0%{ transform:rotate(-8deg) scale(2.4); opacity:0; }
+    60%{ opacity:1; }
+    100%{ transform:rotate(-8deg) scale(1); opacity:1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <header class="ticket">
+    <h1>Daily Service Report</h1>
+    <div class="ticket-id">TICKET # <span id="ticketId">—</span></div>
+  </header>
+  <div class="tear"></div>
+
+  <div class="setup-banner" id="setupBanner">
+    ⚠️ Setup needed: this form isn't connected to Drive yet. Open this file in a text editor and paste your Apps Script Web App URL into <code>SCRIPT_URL</code> near the top of the code. See SETUP.md.
+  </div>
+
+  <div class="pending-bar" id="pendingBar">
+    <span id="pendingText">0 reports waiting to send</span>
+    <button class="link-btn" id="retryBtn" type="button">Send now</button>
+  </div>
+
+  <form id="reportForm" novalidate>
+    <fieldset>
+      <legend>Job Details</legend>
+      <div class="field">
+        <label for="technician">Technician Name</label>
+        <input type="text" id="technician" name="technician" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label for="site">Site / Building Location</label>
+        <input type="text" id="site" name="site" required>
+      </div>
+      <div class="field">
+        <label for="rooms">Rooms Worked On</label>
+        <input type="text" id="rooms" name="rooms" placeholder="e.g. Boiler room, 2nd floor mechanical">
+      </div>
+      <div class="field">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" required>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="timeStart">Time Started</label>
+          <input type="time" id="timeStart" name="timeStart" required>
+        </div>
+        <div class="field">
+          <label for="timeEnd">Time Ended</label>
+          <input type="time" id="timeEnd" name="timeEnd" required>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Work Performed</legend>
+      <div class="field">
+        <label for="notes">Work Summary / Notes</label>
+        <textarea id="notes" name="notes" required placeholder="What was inspected, repaired, or serviced?"></textarea>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Sign-Off</legend>
+      <div class="field">
+        <label id="sigLabel" for="sigPad">Technician Signature</label>
+        <div class="sig-wrap">
+          <canvas id="sigPad" aria-labelledby="sigLabel"></canvas>
+          <input type="text" id="sigTextInput" placeholder="Type full name as signature">
+          <div class="sig-row">
+            <span class="sig-x">X</span>
+            <button type="button" class="sig-toggle" id="sigToggle">Can't sign here? Type your name instead</button>
+          </div>
+        </div>
+        <div style="margin-top:6px;">
+          <button type="button" class="link-btn" id="clearSig">Clear signature</button>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" id="submitBtn">Submit Report</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="stamp-overlay" id="stampOverlay"><div class="stamp">FILED ✓</div></div>
+
+<script>
+// =========================================================================
+// SETUP: paste your Google Apps Script Web App URL below (see SETUP.md)
+// =========================================================================
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwBDMaSTLVz4hn5byi95Oa0pJGWMP4GiUD5yii8QL1E2QfG5fpI30MRjHea9CVDR3gPgQ/exec";
+// =========================================================================
+
+const els = {
+  form: document.getElementById('reportForm'),
+  ticketId: document.getElementById('ticketId'),
+  date: document.getElementById('date'),
+  submitBtn: document.getElementById('submitBtn'),
+  setupBanner: document.getElementById('setupBanner'),
+  pendingBar: document.getElementById('pendingBar'),
+  pendingText: document.getElementById('pendingText'),
+  retryBtn: document.getElementById('retryBtn'),
+  toast: document.getElementById('toast'),
+  stampOverlay: document.getElementById('stampOverlay'),
+  sigToggle: document.getElementById('sigToggle'),
+  sigTextInput: document.getElementById('sigTextInput'),
+  clearSig: document.getElementById('clearSig'),
+  canvas: document.getElementById('sigPad'),
+};
+
+let currentTicketId = '';
+let usingTextSignature = false;
+let hasDrawnSignature = false;
+
+function pad(n){ return n.toString().padStart(2,'0'); }
+
+function newTicketId(){
+  const d = new Date();
+  return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+}
+
+function resetTicket(){
+  currentTicketId = newTicketId();
+  els.ticketId.textContent = currentTicketId;
+}
+
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+
+// ---------- Signature pad ----------
+const ctx = els.canvas.getContext('2d');
+let drawing = false;
+let lastPoint = null;
+
+function sizeCanvas(){
+  const rect = els.canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  els.canvas.width = rect.width * dpr;
+  els.canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#24211C';
+}
+sizeCanvas();
+window.addEventListener('resize', () => {
+  const data = hasDrawnSignature ? els.canvas.toDataURL() : null;
+  sizeCanvas();
+  if (data){
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0, els.canvas.width, els.canvas.height);
+    img.src = data;
+  }
+});
+
+function pointFromEvent(evt){
+  const rect = els.canvas.getBoundingClientRect();
+  return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+}
+els.canvas.addEventListener('pointerdown', (e) => {
+  drawing = true;
+  hasDrawnSignature = true;
+  lastPoint = pointFromEvent(e);
+  try { els.canvas.setPointerCapture(e.pointerId); } catch(err){}
+  if (e.cancelable) e.preventDefault();
+});
+els.canvas.addEventListener('pointermove', (e) => {
+  if (!drawing) return;
+  const p = pointFromEvent(e);
+  ctx.beginPath();
+  ctx.moveTo(lastPoint.x, lastPoint.y);
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  lastPoint = p;
+  if (e.cancelable) e.preventDefault();
+});
+['pointerup','pointercancel','pointerleave'].forEach(evt =>
+  els.canvas.addEventListener(evt, () => { drawing = false; })
+);
+
+els.clearSig.addEventListener('click', () => {
+  ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+  hasDrawnSignature = false;
+  els.sigTextInput.value = '';
+});
+
+els.sigToggle.addEventListener('click', () => {
+  usingTextSignature = !usingTextSignature;
+  els.canvas.style.display = usingTextSignature ? 'none' : 'block';
+  els.sigTextInput.style.display = usingTextSignature ? 'block' : 'none';
+  els.sigToggle.textContent = usingTextSignature
+    ? 'Use drawn signature instead'
+    : "Can't sign here? Type your name instead";
+});
+
+// ---------- Toast ----------
+let toastTimer;
+function showToast(msg, ms){
+  ms = ms || 3200;
+  els.toast.textContent = msg;
+  els.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.remove('show'), ms);
+}
+
+// ---------- Pending queue (works offline / poor signal) ----------
+function loadQueue(){
+  try { return JSON.parse(localStorage.getItem('pendingReports') || '[]'); }
+  catch(e){ return []; }
+}
+function saveQueue(q){
+  try { localStorage.setItem('pendingReports', JSON.stringify(q)); }
+  catch(e){ /* storage unavailable — degrade silently */ }
+}
+function refreshPendingUI(){
+  const q = loadQueue();
+  if (q.length > 0){
+    els.pendingBar.classList.add('show');
+    els.pendingText.textContent = q.length + (q.length > 1 ? ' reports waiting to send' : ' report waiting to send');
+  } else {
+    els.pendingBar.classList.remove('show');
+  }
+}
+
+async function sendReport(payload){
+  if (SCRIPT_URL.indexOf('PASTE_YOUR') !== -1){
+    const err = new Error('Form is not connected yet — SCRIPT_URL still has the placeholder value. See SETUP.md, Step 4.');
+    err.type = 'setup';
+    throw err;
+  }
+
+  let res;
+  try {
+    res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+  } catch (networkErr){
+    const err = new Error('No network connection reached the server.');
+    err.type = 'network';
+    throw err;
+  }
+
+  let data;
+  try {
+    data = await res.json();
+  } catch (parseErr){
+    const err = new Error('Got an unreadable response (HTTP ' + res.status + '). This usually means the SCRIPT_URL is wrong, or the deployment isn\'t set to "Anyone" access. See SETUP.md, Steps 3–4.');
+    err.type = 'server';
+    throw err;
+  }
+
+  if (data.status !== 'success'){
+    const err = new Error(data.message || 'Server reported an error.');
+    err.type = 'server';
+    throw err;
+  }
+  return data;
+}
+
+async function flushPending(){
+  if (!navigator.onLine) return;
+  let q = loadQueue();
+  if (q.length === 0) return;
+  const remaining = [];
+  for (const item of q){
+    try { await sendReport(item); }
+    catch(e){ remaining.push(item); }
+  }
+  saveQueue(remaining);
+  refreshPendingUI();
+  if (remaining.length < q.length){
+    showToast('Pending reports sent.');
+  }
+}
+
+els.retryBtn.addEventListener('click', flushPending);
+window.addEventListener('online', flushPending);
+
+// ---------- Submit ----------
+function stampAndReset(){
+  els.stampOverlay.classList.add('show');
+  setTimeout(() => { els.stampOverlay.classList.remove('show'); }, 900);
+  els.form.reset();
+  els.date.value = todayStr();
+  ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+  hasDrawnSignature = false;
+  resetTicket();
+}
+
+els.form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const technician = document.getElementById('technician').value.trim();
+  const site = document.getElementById('site').value.trim();
+  const date = els.date.value;
+  const timeStart = document.getElementById('timeStart').value;
+  const timeEnd = document.getElementById('timeEnd').value;
+  const notes = document.getElementById('notes').value.trim();
+  const rooms = document.getElementById('rooms').value.trim();
+  const sigText = els.sigTextInput.value.trim();
+
+  if (!technician || !site || !date || !timeStart || !timeEnd || !notes){
+    showToast('Please fill in all required fields.');
+    return;
+  }
+  if (usingTextSignature ? !sigText : !hasDrawnSignature){
+    showToast('A signature is required before submitting.');
+    return;
+  }
+
+  const payload = {
+    ticketId: currentTicketId,
+    technician: technician,
+    site: site,
+    rooms: rooms,
+    date: date,
+    timeStart: timeStart,
+    timeEnd: timeEnd,
+    notes: notes,
+    signatureImage: usingTextSignature ? null : els.canvas.toDataURL('image/png'),
+    signatureText: usingTextSignature ? sigText : null,
+  };
+
+  els.submitBtn.disabled = true;
+  els.submitBtn.textContent = 'Sending…';
+
+  try {
+    await sendReport(payload);
+    stampAndReset();
+    showToast('Report sent to Drive.');
+  } catch (err){
+    console.error('Submit failed:', err);
+    const q = loadQueue();
+    q.push(payload);
+    saveQueue(q);
+    refreshPendingUI();
+    stampAndReset();
+    if (err && (err.type === 'setup' || err.type === 'server')){
+      showToast(err.message, 7000);
+    } else {
+      showToast("No connection — saved on this phone. It'll send automatically once you're back online.");
+    }
+  } finally {
+    els.submitBtn.disabled = false;
+    els.submitBtn.textContent = 'Submit Report';
+  }
+});
+
+// ---------- Init ----------
+if (SCRIPT_URL.indexOf('PASTE_YOUR') !== -1){
+  els.setupBanner.classList.add('show');
+}
+els.date.value = todayStr();
+resetTicket();
+refreshPendingUI();
+flushPending();
+</script>
+</body>
+</html>
